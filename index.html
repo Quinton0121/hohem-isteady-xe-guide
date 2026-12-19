@@ -17,7 +17,8 @@
     --ok: #22c55e;
     --warn: #facc15;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { overflow-x: hidden; touch-action: manipulation; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
     background: var(--bg);
@@ -245,13 +246,40 @@
     transform: translate(-50%, -50%);
     pointer-events: none;
   }
-  .zoom-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  input[type=range].vslider {
-    writing-mode: bt-lr;
-    -webkit-appearance: slider-vertical;
-    width: 28px; height: 100px;
+  .zoom-col { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 130px; }
+  .zoom-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .zoom-step {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: #0f141e; border: 1px solid var(--border); color: var(--text);
+    font-size: 1.1rem; font-weight: 800; cursor: pointer;
+  }
+  .zoom-step:active { background: var(--accent2); color: #09101a; }
+  input[type=range].hslider {
+    width: 110px; height: 32px;
     accent-color: var(--accent2);
     cursor: pointer;
+  }
+  .slider-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+
+  @media (max-width: 640px) {
+    body { padding: 10px; }
+    header { padding: 6px 2px 12px; margin-bottom: 12px; }
+    .brand { font-size: 1.08rem; }
+    .nav-tabs { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .nav-tab { padding: 9px 4px; font-size: 0.78rem; text-align: center; min-height: 40px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .card { padding: 14px; border-radius: 14px; }
+    .stage { height: 220px; }
+    .hud-tag { font-size: 0.7rem; padding: 4px 8px; gap: 5px; max-width: calc(100% - 70px); flex-wrap: wrap; }
+    .hud-zoom { font-size: 0.72rem; padding: 4px 8px; }
+    .tap { min-height: 42px; padding: 8px 11px; font-size: 0.8rem; }
+    .joy-wrap { flex-direction: row; gap: 10px; }
+    .joy-pad { width: 104px; height: 104px; }
+    .slider-grid { grid-template-columns: 1fr; }
+    .mode-cards { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .mode-btn { padding: 10px; }
+    .temp-row { display: grid; grid-template-columns: repeat(2, 1fr); }
+    .temp-chip { min-height: 42px; }
   }
 
   /* 4 Modes Axis Matrix */
@@ -405,7 +433,11 @@
       </div>
       <div class="zoom-col">
         <div class="btn-title">🔍 Zoom</div>
-        <input type="range" class="vslider" id="zoomSlider" min="10" max="50" value="10">
+        <div class="zoom-row">
+          <button class="zoom-step" onclick="stepZoom(-4)">−</button>
+          <input type="range" class="hslider" id="zoomSlider" min="10" max="50" value="10">
+          <button class="zoom-step" onclick="stepZoom(4)">+</button>
+        </div>
         <span class="mini-hint" id="zoomLabel">1.0×</span>
       </div>
     </div>
@@ -509,7 +541,7 @@
         </div>
       </div>
     </div>
-    <div class="ctrl-grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="slider-grid">
       <div class="btn-group">
         <div class="btn-title">Pan ↔</div>
         <input type="range" min="-45" max="45" value="0" style="width:100%" oninput="simHandle('pan', this.value)">
@@ -711,13 +743,18 @@
     renderPhone();
   }
 
-  // Zoom slider
-  document.getElementById('zoomSlider').addEventListener('input', e => {
-    const z = (e.target.value / 10).toFixed(1);
+  // Zoom slider + buttons
+  const zoomSlider = document.getElementById('zoomSlider');
+  function applyZoom(val) {
+    const v = Math.max(10, Math.min(50, Number(val)));
+    zoomSlider.value = v;
+    const z = (v / 10).toFixed(1);
     document.getElementById('hudZoom').textContent = z + '×';
     document.getElementById('zoomLabel').textContent = z + '×';
-    document.getElementById('phoneScene').style.transform = `scale(${0.7 + e.target.value / 30})`;
-  });
+    document.getElementById('phoneScene').style.transform = `scale(${0.7 + v / 30})`;
+  }
+  function stepZoom(delta) { applyZoom(Number(zoomSlider.value) + delta); }
+  zoomSlider.addEventListener('input', e => applyZoom(e.target.value));
 
   // Joystick drag
   const joyPad = document.getElementById('joyPad');
